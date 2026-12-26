@@ -1,0 +1,35 @@
+# Push a tag such as v1.0.0 to build PacketPulse.exe from that code and publish it as a release.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r desktop/requirements.txt -c desktop/constraints.txt
+      - name: Refuse libraries whose license can't ship with Scapy
+        run: "! python -m pip show opentelemetry-api"
+      - run: python -m unittest discover -s tests
+      - run: python -m PyInstaller desktop/packetpulse.spec --noconfirm
+      - name: Start the built program and ask it for a page and a mission
+        run: |
+          PACKETPULSE_NO_BROWSER=1 PORT=8010 ./dist/PacketPulse.exe &
+          curl -sf --retry 40 --retry-delay 1 --retry-all-errors http://localhost:8010/api/status
+          curl -sf http://localhost:8010/ -o /dev/null
+          curl -sf http://localhost:8010/api/missions/url -o /dev/null
+          taskkill //F //IM PacketPulse.exe
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/PacketPulse.exe --title "PacketPulse $GITHUB_REF_NAME" --notes "Windows program for seeing your own traffic. It isn't signed, so Windows may warn you. For individual packets, also install [Npcap](https://npcap.com/#download). Built by GitHub from the source code at this tag."

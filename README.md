@@ -8,7 +8,7 @@ Every moving shape is a packet. Freeze time, click one, and unfold it layer by l
 
 ## Try it
 
-- **On the web:** missions, simulated traffic and `.pcap` replay. A website can't see your own traffic.
+- **On the web:** [packetpulse-beige.vercel.app](https://packetpulse-beige.vercel.app) has missions, simulated traffic and `.pcap` replay. A website can't see your own traffic.
 - **On Windows:** download `PacketPulse.exe` from the [latest release](https://github.com/Taneeshhhh/PacketPulse/releases/latest) to see your own live traffic. It isn't signed, so Windows may warn you. Add [Npcap](https://npcap.com/#download) to see individual packets and not just connections.
 - **From source:** needs Python 3.12 or newer.
 

@@ -6,7 +6,8 @@ Interactive network-traffic visualizer and networking lab. FastAPI backend, vani
 - Setup: `py -3.12 -m venv .venv` then `.venv\Scripts\python -m pip install -r requirements.txt`
 - Run: `.venv\Scripts\python -m backend` → http://localhost:8000
 - Test: `.venv\Scripts\python -m unittest discover -s tests`
-- Build the Windows program: `.venv\Scripts\python -m pip install -r desktop\requirements.txt`, then `.venv\Scripts\python -m PyInstaller desktop\packetpulse.spec --noconfirm` → `dist\PacketPulse.exe`
+- Build the Windows program: `.venv\Scripts\python -m pip install -r desktop\requirements.txt -c desktop\constraints.txt` (in a separate environment), then `.venv\Scripts\python -m PyInstaller desktop\packetpulse.spec --noconfirm` → `dist\PacketPulse.exe`. Pushing a `v*` tag builds and publishes it on GitHub (`.github/workflows/release.yml`)
+- Deploy the website: `npx vercel deploy --prod --scope taneesh1` → https://packetpulse-beige.vercel.app
 - Rebuild CSS after changing classes or `frontend/app.css`: `cd frontend; npm install; npm run css`
 
 ## Environment

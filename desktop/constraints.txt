@@ -1,0 +1,4 @@
+# Newer FastAPI and Starlette pull in opentelemetry-api (Apache-2.0), which can't be
+# combined with Scapy (GPL-2.0-only) in one distributed program.
+fastapi<0.142
+starlette<1
