@@ -1,0 +1,10 @@
+.venv
+.claude
+frontend
+tests
+node_modules
+desktop
+build
+dist
+docs
+README.md

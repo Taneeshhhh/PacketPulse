@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PacketPulse</title>
+<meta name="description" content="Watch your network traffic move, freeze it, and take packets apart.">
+<meta name="theme-color" content="#07090e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090e'/%3E%3Ccircle cx='9' cy='16' r='5' fill='none' stroke='%2300f0ff' stroke-width='2.5'/%3E%3Crect x='17' y='13.5' width='11' height='5' rx='2.5' fill='%2300f0ff'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/js/main.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2" style="grid-area:top">
+    <h1 class="mr-2 text-lg font-semibold tracking-tight">PacketPulse</h1>
+    <div class="seg" id="source" role="group" aria-label="Traffic source">
+      <button data-source="live">Live</button>
+      <button data-source="play">Playground</button>
+    </div>
+    <div class="seg" id="view" role="group" aria-label="Level of detail">
+      <button data-mode="eli5">Simple</button>
+      <button data-mode="hacker">Hacker</button>
+    </div>
+    <button class="btn btn-go" id="missions">Launch mission</button>
+    <button class="btn" id="own" hidden>See my own traffic</button>
+    <p id="status" class="min-w-0 flex-1 truncate px-2 text-dim max-[901px]:order-last max-[901px]:basis-full" role="status"></p>
+    <button class="btn" id="freeze" aria-pressed="false"><span id="freezeText">Freeze stream</span> <kbd class="max-[901px]:hidden">Space</kbd></button>
+    <button class="btn" id="audio" aria-pressed="false" title="Each packet makes a soft ping, pitched by protocol">Sonar off</button>
+    <button class="btn" id="help">Help</button>
+  </header>
+
+  <aside class="flex min-h-0 flex-col gap-4 overflow-y-auto border-line p-3 min-[901px]:border-r" style="grid-area:side">
+    <section class="mood" id="mood" data-id="zen" aria-live="polite">
+      <span class="mood-icon" aria-hidden="true">🧘</span>
+      <div class="min-w-0"><h2 class="font-semibold leading-tight">Listening</h2><p class="text-dim text-xs mt-0.5" id="why-mood">Waiting for packets</p></div>
+      <p class="simple basis-full leading-snug" id="normal"></p>
+    </section>
+    <section class="grid grid-cols-2 gap-x-4 gap-y-2 px-1" aria-label="Traffic totals">
+      <div><p class="text-dim text-xs">Download</p><p class="text-xl font-medium tabular-nums" id="down">0 B/s</p></div>
+      <div><p class="text-dim text-xs">Upload</p><p class="text-xl font-medium tabular-nums" id="up">0 B/s</p></div>
+      <p class="simple col-span-2 leading-snug" id="feels"></p>
+      <p class="col-span-2 text-dim text-xs tabular-nums" id="totals"></p>
+    </section>
+    <section id="shapes">
+      <h2 class="mb-1 px-1 font-semibold"><span class="simple">What the shapes mean</span><span class="hacker">Protocols</span></h2>
+      <div class="flex h-1.5 gap-0.5 overflow-hidden rounded-full mx-1 mb-2" id="mix" aria-hidden="true"></div>
+      <div class="protos px-1" id="protos" role="group" aria-label="Show or hide protocols"></div>
+    </section>
+    <section class="min-h-0">
+      <div class="mb-1 flex h-7 items-center justify-between px-1"><h2 class="font-semibold">Apps, last 10 s</h2><button class="btn py-0.5! px-2! text-xs" id="clearApp" hidden>Show all apps</button></div>
+      <div id="apps"></div>
+    </section>
+  </aside>
+
+  <main class="relative min-w-0 min-h-0 overflow-hidden" id="map" style="grid-area:map">
+    <canvas id="canvas" class="absolute inset-0 h-full w-full touch-none" role="img" aria-label="Map of packets moving between this machine and the services it talks to. The packet list below has the same packets as text."></canvas>
+    <div id="chips" class="absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2">
+      <div class="seg glass" id="weather" role="group" aria-label="Simulated weather" hidden>
+        <button data-w="calm">Calm</button><button data-w="busy">Busy</button><button data-w="storm">DNS storm</button><button data-w="surge">Download surge</button><button data-w="probe">Port probe</button>
+      </div>
+      <button class="btn glass" id="unfocus" hidden></button>
+      <button class="btn glass" id="resetMap" hidden>Reset map</button>
+    </div>
+    <section id="try" class="glass absolute left-3 bottom-3 z-10 w-80 max-w-[calc(100%-1.5rem)] p-4" aria-live="polite" hidden></section>
+    <div id="player" class="glass absolute bottom-3 left-1/2 flex w-[min(620px,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-3 px-3 py-1.5 max-[901px]:flex-wrap" hidden>
+      <button class="btn py-1!" id="restart">Restart</button>
+      <input type="range" id="seek" class="flex-1 max-[901px]:order-first max-[901px]:basis-full" min="0" max="1000" value="0" aria-label="Position">
+      <span id="clock" class="font-mono text-xs text-dim tabular-nums whitespace-nowrap max-[901px]:flex-1"></span>
+      <div class="seg" id="speed" role="group" aria-label="Playback speed"><button data-s="0.5">0.5x</button><button data-s="1">1x</button><button data-s="5">5x</button></div>
+    </div>
+    <div id="tip" class="glass pointer-events-none absolute left-0 top-0 z-10 max-w-72 px-2.5 py-1.5 text-xs" hidden></div>
+    <div id="drop" class="absolute inset-3 z-20 grid place-items-center rounded-2xl border-2 border-dashed border-tcp bg-void/85 text-lg" hidden>Drop the capture to replay it</div>
+  </main>
+  <section id="hud" class="glass hud" aria-label="Mission" hidden></section>
+
+  <section class="flex min-h-0 flex-col border-t border-line" style="grid-area:log" id="logBox" aria-label="Packet list">
+    <h2 class="simple border-b border-line px-4 py-1.5 font-semibold">What's happening</h2>
+    <div class="hacker row row-head text-dim border-b border-line" aria-hidden="true"><span>Time</span><span>Type</span><span class="wide">App</span><span class="wide">Service</span><span>Details</span><span class="wide text-right">Bytes</span></div>
+    <div id="log" class="min-h-0 flex-1 overflow-y-auto"></div>
+  </section>
+</div>
+
+<aside class="panel" id="xray" aria-label="Packet X-ray"></aside>
+<aside class="panel" id="drawer" aria-label="Missions"></aside>
+<div id="term" class="glass fixed z-50 w-72 p-3 text-sm shadow-xl" role="tooltip" hidden></div>
+<div id="tourRing" class="pointer-events-none fixed z-40 rounded-xl" hidden></div>
+<section id="tour" class="glass fixed z-50 w-96 max-w-[calc(100vw-16px)] p-4" role="dialog" aria-label="Tour" hidden></section>
+<input type="file" id="file" accept=".pcap,.pcapng,.cap" hidden>
+</body>
+</html>

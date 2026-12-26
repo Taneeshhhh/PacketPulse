@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+node_modules/
+.vercel/
+.env*
+*.pcap
+*.pcapng
+build/
+dist/
+.claude/
+skills-lock.json
